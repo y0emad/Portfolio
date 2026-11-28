@@ -36,6 +36,7 @@ const SKILLS: { name: string; category: 'frontend' | 'backend' | 'database' | 'd
   { name: 'Caddy', category: 'devops' },
   { name: 'Temporal', category: 'devops' },
   { name: 'Apache Kafka', category: 'devops' },
+  { name: 'RabbitMQ', category: 'devops' },
   { name: 'Vitest', category: 'tools' },
   { name: 'Jest', category: 'tools' },
   { name: 'Supertest', category: 'tools' },
@@ -164,6 +165,44 @@ const PROJECTS: (NewProject & { skills: string[] })[] = [
       'GitHub Actions',
       'Vitest',
       'Supertest',
+    ],
+  },
+  {
+    slug: 'event-store',
+    title: 'Event Store',
+    summary:
+      'An event-driven store where every order flows through a transactional outbox, RabbitMQ and separate inventory, payment and shipping workers, and each step reaches the shopper’s screen live.',
+    body:
+      'A shopper places an order and watches it move from placed to stock reserved to paid without refreshing the page. ' +
+      'Behind it, the API writes the order and its OrderPlaced event in one PostgreSQL transaction, an outbox relay publishes the event to RabbitMQ with publisher confirms, ' +
+      'and three workers react in turn: inventory reserves the stock, payment charges the card, and shipping prepares the shipment.\n\n' +
+      'The workers form a saga. If the payment is declined, the order is cancelled and the reserved stock goes back, with no shared transaction across services. ' +
+      'RabbitMQ delivers at least once, so every worker records the events it has handled and moves orders only through guarded status changes, and redelivered messages never charge twice or count stock twice. ' +
+      'Stock is taken with one conditional update, so two shoppers racing for the last item get one success and one cancellation. Failing messages retry with a delay and end up in a dead-letter queue.\n\n' +
+      'Each API instance has its own RabbitMQ queue and pushes order events to the browser over Server-Sent Events, falling back to polling if the stream drops. ' +
+      'Auth uses scrypt password hashes and a JWT in an httpOnly cookie, and admins ship and deliver orders from their own pages.\n\n' +
+      'The React client uses React Query, React Router and Tailwind CSS. 120 Vitest tests run against real PostgreSQL and RabbitMQ, and 7 Playwright tests drive the real app, API and workers together in a browser.',
+    repoUrl: 'https://github.com/y0emad/event-driven-store',
+    liveUrl: null,
+    coverUrl: '/projects/event-store/order-live.jpg',
+    featured: true,
+    skills: [
+      'Node.js',
+      'TypeScript',
+      'RabbitMQ',
+      'PostgreSQL',
+      'React',
+      'Express',
+      'Playwright',
+      'Drizzle ORM',
+      'REST APIs',
+      'JWT',
+      'React Query',
+      'React Router',
+      'Tailwind CSS',
+      'Vite',
+      'Docker',
+      'Vitest',
     ],
   },
   {
