@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { ArrowUpRight } from './ArrowUpRight'
 
 const FACTS = [
@@ -51,8 +52,24 @@ export function AboutSection() {
             twice or a page that loads before you notice.
           </p>
           <p>
-            My latest project, <span className="text-ink">ClinicFlow</span>, runs in production on AWS with tests, CI/CD
-            and HTTPS. I like taking a feature from a Figma design all the way to a tested, deployed API.
+            My latest project,{' '}
+            <Link to="/case/event-store" className="text-ink underline-offset-4 hover:text-accent hover:underline">
+              Event Store
+            </Link>
+            , is an event-driven shop where every order flows through RabbitMQ and separate workers and each step
+            reaches the screen live.{' '}
+            <Link to="/case/clinicflow" className="text-ink underline-offset-4 hover:text-accent hover:underline">
+              ClinicFlow
+            </Link>{' '}
+            and{' '}
+            <Link
+              to="/case/nasa-mission-control"
+              className="text-ink underline-offset-4 hover:text-accent hover:underline"
+            >
+              NASA Mission Control
+            </Link>{' '}
+            run in production on AWS with tests, CI/CD and HTTPS. I like taking a feature from a Figma design all the
+            way to a tested, deployed API.
           </p>
         </div>
 
