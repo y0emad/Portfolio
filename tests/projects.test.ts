@@ -21,7 +21,12 @@ describe('GET /api/projects', () => {
   it('lists the featured projects with ClinicFlow first', async () => {
     const res = await request(app).get('/api/projects')
     const featured = res.body.projects.filter((p: { featured: boolean }) => p.featured)
-    expect(featured.map((p: { slug: string }) => p.slug)).toEqual(['clinicflow', 'nasa-mission-control', 'luqma-fast'])
+    expect(featured.map((p: { slug: string }) => p.slug)).toEqual([
+      'clinicflow',
+      'nasa-mission-control',
+      'luqma-fast',
+      'event-store',
+    ])
   })
 
   it('links the NASA project to its live site', async () => {
@@ -29,6 +34,24 @@ describe('GET /api/projects', () => {
     expect(res.body.project.liveUrl).toBe('https://nasa-dev.duckdns.org')
     expect(res.body.project.caseStudy.screenshots).toHaveLength(9)
     expect(res.body.project.skills).toContain('Playwright')
+  })
+})
+
+describe('GET /api/projects/event-store', () => {
+  it('links the repo and shows the event-driven case study', async () => {
+    const res = await request(app).get('/api/projects/event-store')
+
+    expect(res.status).toBe(200)
+    expect(res.body.project.repoUrl).toBe('https://github.com/y0emad/event-driven-store')
+    expect(res.body.project.skills).toEqual(expect.arrayContaining(['RabbitMQ', 'PostgreSQL', 'Playwright']))
+    expect(res.body.project.caseStudy.layers.map((l: { name: string }) => l.name)).toEqual([
+      'Outbox',
+      'Saga',
+      'Consistency',
+      'Live updates',
+      'Testing',
+    ])
+    expect(res.body.project.caseStudy.screenshots).toHaveLength(8)
   })
 })
 

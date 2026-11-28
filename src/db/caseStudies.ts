@@ -356,6 +356,109 @@ export const CASE_STUDIES: Record<string, CaseStudy> = {
     ],
   },
 
+  'event-store': {
+    role: 'Solo: architecture, API, workers, front end and tests',
+    deploy: 'Docker Compose · pnpm monorepo',
+    layers: [
+      {
+        name: 'Outbox',
+        tech: 'PostgreSQL · Drizzle ORM',
+        title: 'Never lose an event, never send a fake one',
+        problem:
+          'Saving an order and then publishing its event are two separate writes. If the server dies between them, the order exists but nothing else ever hears about it, and doing it the other way round announces an order that was never saved.',
+        decision:
+          'The order and its OrderPlaced event are written in the same database transaction, into an outbox table. A relay reads unpublished events with FOR UPDATE SKIP LOCKED, so several relays never send the same one, publishes them to RabbitMQ and marks them sent only after the broker confirms. If RabbitMQ is down, the API keeps taking orders and the events wait in the table.',
+      },
+      {
+        name: 'Saga',
+        tech: 'RabbitMQ · Node.js workers',
+        title: 'Undoing a step when there is no shared transaction',
+        problem:
+          'Inventory, payment and shipping each commit on their own. When a card is declined, the stock has already been taken, and there is no single rollback across services.',
+        decision:
+          'Each worker reacts to the event before it and publishes the next one through the outbox. A declined payment publishes PaymentFailed, the order is cancelled, and the inventory worker puts the stock back. Card charges happen outside any database transaction, with the payment id as the idempotency key.',
+      },
+      {
+        name: 'Consistency',
+        tech: 'Conditional updates · idempotency',
+        title: 'At-least-once delivery without double charges',
+        problem:
+          'RabbitMQ can deliver the same message twice, and two shoppers can race for the last item. A check followed by an update lets both through.',
+        decision:
+          'Stock is taken with one UPDATE that only matches when enough is left, and every status change only matches the status it expects. Each worker records the events it has handled in the same transaction as its work, so a redelivered message changes nothing. Failing messages retry with a delay and then go to a dead-letter queue with the error.',
+      },
+      {
+        name: 'Live updates',
+        tech: 'Server-Sent Events · React Query',
+        title: 'The browser hears about events too',
+        problem:
+          'The whole backend was event-driven, but the order page still asked the server every second whether anything had changed.',
+        decision:
+          'Each API instance binds its own temporary queue to every event and streams the ones for an order to its owner over Server-Sent Events. The page refreshes the moment an event arrives and falls back to polling if the stream drops. Auth moved to an httpOnly cookie, which also keeps the token away from page scripts.',
+      },
+      {
+        name: 'Testing',
+        tech: 'Vitest · Playwright',
+        title: 'Proving the hard cases, not just the happy path',
+        problem:
+          'Races, redelivery and broker outages are exactly the bugs that never show up when clicking around.',
+        decision:
+          '120 Vitest tests run against real PostgreSQL and RabbitMQ on their own database and vhost, covering the last-item race, every event delivered twice, a crash right after charging a card and retries ending in the dead-letter queue. 7 Playwright tests start the API, a worker and the web app and drive a real browser. Breaking a guard on purpose makes the matching test fail.',
+      },
+    ],
+    results: [
+      'Orders flow through an outbox, RabbitMQ and three independent workers',
+      'Declined payments cancel the order and return the stock automatically',
+      'Redelivered messages and concurrent orders never double charge or oversell',
+      'Order progress pushed to the browser live over Server-Sent Events',
+      '120 integration tests and 7 Playwright end-to-end tests',
+    ],
+    screenshots: [
+      {
+        src: '/projects/event-store/order-live.jpg',
+        alt: 'An order page with a live badge and a progress timeline where order placed, stock reserved and payment confirmed are done and shipping is waiting, next to the items and total',
+        caption: 'The order moves on its own as each worker finishes',
+      },
+      {
+        src: '/projects/event-store/products.jpg',
+        alt: 'A dark storefront with eight product cards in gold and burgundy, each with a price, stock left and an Add to cart button',
+        caption: 'Products with live prices and stock',
+      },
+      {
+        src: '/projects/event-store/cart.jpg',
+        alt: 'The cart with three products, quantities and a gold Place order button beside the total',
+        caption: 'The cart, priced again by the server at checkout',
+      },
+      {
+        src: '/projects/event-store/admin-orders.jpg',
+        alt: 'The admin orders table with paid, shipped, delivered and cancelled orders, a Ship button on paid orders and Card declined on the cancelled one',
+        caption: 'Admins ship and deliver, and see declined payments',
+      },
+      {
+        src: '/projects/event-store/my-orders.jpg',
+        alt: 'A shopper\'s order history with each order\'s items, total and status',
+        caption: 'Order history for the shopper',
+      },
+      {
+        src: '/projects/event-store/login.jpg',
+        alt: 'The login page with the gem logo, email and password fields and a gold Log in button',
+        caption: 'Login with an httpOnly session cookie',
+      },
+      {
+        src: '/projects/event-store/mobile-products.jpg',
+        alt: 'The storefront on a phone with the logo, a compact cart button and product cards',
+        caption: 'On phones',
+        mobile: true,
+      },
+      {
+        src: '/projects/event-store/mobile-order.jpg',
+        alt: 'Live order tracking on a phone with the progress timeline',
+        caption: 'Tracking an order live on a phone',
+        mobile: true,
+      },
+    ],
+  },
+
   'printing-press': {
     role: 'Design and front end (graduation project)',
     deploy: 'React · Figma',
